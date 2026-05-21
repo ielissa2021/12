@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>토이 스토리 3D 테트리스</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Pixar/Disney aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nanum+Gothic:wght@400;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome for beautiful icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Three.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        body {
+            font-family: 'Fredoka One', 'Nanum Gothic', sans-serif;
+            overflow-x: hidden;
+            background: linear-gradient(180deg, #7ec0ee 0%, #b3e0ff 100%);
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Animated Toy Story Clouds Background */
+        .cloud-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        .cloud {
+            position: absolute;
+            background: #ffffff;
+            border-radius: 100px;
+            opacity: 0.85;
+            filter: blur(2px);
+            animation: float 25s linear infinite;
+        }
+        .cloud::before, .cloud::after {
+            content: '';
+            position: absolute;
+            background: #ffffff;
+            border-radius: 50%;
+        }
+        .cloud::before {
+            width: 100px;
+            height: 100px;
+            top: -45px;
+            left: 30px;
+        }
+        .cloud::after {
+            width: 120px;
+            height: 120px;
+            top: -65px;
+            right: 40px;
+        }
+
+        @keyframes float {
+            0% { transform: translateX(-150%) translateY(0px); }
+            50% { transform: translateX(50vw) translateY(15px); }
+            100% { transform: translateX(120vw) translateY(0px); }
+        }
+
+        /* 3D Glassmorphism Panel styles */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.45);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 3px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 12px 32px 0 rgba(31, 38, 135, 0.15),
+                        inset 0 4px 10px rgba(255, 255, 255, 0.4);
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .toy-button {
+            transition: all 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .toy-button:active {
+            transform: scale(0.92);
+        }
+
+        /* Canvas game area styling */
+        #game-canvas-container {
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2),
+                        inset 0 0 15px rgba(255, 255, 255, 0.3);
+            border: 8px solid #f97316; /* Woody-orange color wood texture styling */
+            border-radius: 16px;
+        }
+    </style>
+</head>
+<body class="relative min-h-screen flex flex-col items-center justify-between p-2 md:p-6 text-slate-800">
+
+    <div class="cloud-bg">
+        <div class="cloud w-64 h-24" style="top: 10%; animation-duration: 35s; animation-delay: -5s;"></div>
+        <div class="cloud w-80 h-28" style="top: 35%; animation-duration: 48s; animation-delay: -20s;"></div>
+        <div class="cloud w-72 h-26" style="top: 65%; animation-duration: 40s; animation-delay: -10s;"></div>
+        <div class="cloud w-56 h-20" style="top: 80%; animation-duration: 28s; animation-delay: -15s;"></div>
+    </div>
+
+    <header class="relative z-10 w-full max-w-5xl flex justify-between items-center mb-2 px-2">
+        <div class="flex items-center space-x-3">
+            <div class="bg-yellow-400 p-2.5 rounded-full shadow-lg border-2 border-white animate-bounce">
+                <i class="fa-solid fa-cubes text-2xl text-red-500"></i>
+            </div>
+            <div>
+                <h1 class="text-3xl md:text-4xl font-black text-white tracking-wider drop-shadow-[0_4px_4px_rgba(0,0,0,0.3)]">
+                    <span class="text-yellow-400">TOY</span> <span class="text-red-500">3D</span> <span class="text-blue-500">TETRIS</span>
+                </h1>
+                <p class="text-xs font-bold text-blue-900 tracking-wide bg-blue-100/60 px-2 py-0.5 rounded-full inline-block mt-0.5">디즈니 & 픽사 에디션</p>
+            </div>
+        </div>
+        <button id="btn-sound-toggle" class="glass-panel text-slate-700 w-12 h-12 rounded-full flex items-center justify-center hover:bg-white/60 transition toy-button shadow-md">
+            <i class="fa-solid fa-volume-high text-xl" id="sound-icon"></i>
+        </button>
+    </header>
+
+    <main class="relative z-10 w-full max-w-5xl flex-grow flex flex-col items-center justify-center">
+
+        <!-- LOBBY SCREEN -->
+        <div id="lobby-screen" class="w-full max-w-lg glass-panel p-6 md:p-8 rounded-3xl flex flex-col items-center space-y-6 text-center animate-fade-in my-auto">
+            <div class="relative">
+                <div class="absolute -top-10 -left-10 text-yellow-300 text-5xl animate-spin" style="animation-duration: 10s;"><i class="fa-solid fa-star"></i></div>
+                <div class="absolute -bottom-6 -right-10 text-yellow-300 text-4xl animate-bounce"><i class="fa-solid fa-star"></i></div>
+                <img src="https://placehold.co/400x180/7ec0ee/ffffff?text=CUTE+TOYS" onerror="this.onerror=null; this.src='https://placehold.co/400x180/ff9f43/ffffff?text=PIXAR+TOYBOX';" class="rounded-2xl border-4 border-white shadow-xl max-w-full h-auto object-cover" alt="Toy Box Block Preview">
+            </div>
+
+            <div>
+                <h2 class="text-2xl font-black text-blue-900">귀여운 토이 블록과 즐기는 3D 테트리스!</h2>
+                <p class="text-sm font-semibold text-slate-700 mt-2 leading-relaxed">디즈니/픽사 스타일의 블록들이 가득 들어있어요.<br>난이도를 정하고 시작하세요!</p>
+            </div>
+
+            <div class="w-full space-y-3">
+                <label class="text-base font-extrabold text-blue-900 flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-sliders"></i> 단계 / 난이도 선택
+                </label>
+                <div class="grid grid-cols-3 gap-3">
+                    <button onclick="setDifficulty('easy')" id="diff-easy" class="diff-btn toy-button py-3 px-2 rounded-2xl border-4 border-emerald-400 bg-emerald-100 font-black text-emerald-800 shadow-md">
+                        <i class="fa-solid fa-face-laugh-beam block text-xl mb-1"></i>
+                        쉬움
+                    </button>
+                    <button onclick="setDifficulty('normal')" id="diff-normal" class="diff-btn toy-button py-3 px-2 rounded-2xl border-4 border-blue-400 bg-blue-500 text-white font-black shadow-lg scale-105">
+                        <i class="fa-solid fa-face-smile block text-xl mb-1"></i>
+                        보통
+                    </button>
+                    <button onclick="setDifficulty('hard')" id="diff-hard" class="diff-btn toy-button py-3 px-2 rounded-2xl border-4 border-rose-300 bg-rose-100 font-black text-rose-800 shadow-md">
+                        <i class="fa-solid fa-face-angry block text-xl mb-1"></i>
+                        어려움
+                    </button>
+                </div>
+            </div>
+
+            <!-- Character Showcase -->
+            <div class="w-full bg-white/40 p-3 rounded-2xl border border-white/60">
+                <p class="text-xs font-extrabold text-slate-600 mb-2">🎁 오늘의 캐릭터 블록 라인업</p>
+                <div class="flex justify-around items-center">
+                    <div class="flex flex-col items-center" title="마이크"><span class="w-7 h-7 bg-green-500 rounded-lg flex items-center justify-center shadow font-black text-white text-[10px]">👁️</span><span class="text-[10px] font-bold mt-1 text-slate-700">마이크</span></div>
+                    <div class="flex flex-col items-center" title="설리반"><span class="w-7 h-7 bg-cyan-500 rounded-lg flex items-center justify-center shadow font-black text-white text-[10px]">😈</span><span class="text-[10px] font-bold mt-1 text-slate-700">설리반</span></div>
+                    <div class="flex flex-col items-center" title="랏소"><span class="w-7 h-7 bg-pink-500 rounded-lg flex items-center justify-center shadow font-black text-white text-[10px]">🐻</span><span class="text-[10px] font-bold mt-1 text-slate-700">랏소</span></div>
+                    <div class="flex flex-col items-center" title="스티치"><span class="w-7 h-7 bg-blue-600 rounded-lg flex items-center justify-center shadow font-black text-white text-[10px]">👽</span><span class="text-[10px] font-bold mt-1 text-slate-700">스티치</span></div>
+                    <div class="flex flex-col items-center" title="우디"><span class="w-7 h-7 bg-yellow-400 rounded-lg flex items-center justify-center shadow font-black text-white text-[10px]">🤠</span><span class="text-[10px] font-bold mt-1 text-slate-700">우디</span></div>
+                </div>
+            </div>
+
+            <!-- Play Button -->
+            <button id="btn-start-game" class="w-full py-4 bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 text-white rounded-2xl font-black text-xl shadow-xl border-t-4 border-yellow-300 hover:brightness-110 active:scale-95 transition toy-button tracking-wide">
+                <i class="fa-solid fa-play mr-2"></i> 게임 시작하기!
+            </button>
+        </div>
+
+
+        <!-- GAME PLAY SCREEN (Initially Hidden) -->
+        <div id="game-screen" class="hidden w-full flex flex-col lg:flex-row gap-4 items-center justify-center">
+
+            <!-- Left Panel: How to play / Character List -->
+            <div class="w-full lg:w-60 flex flex-col gap-3 order-3 lg:order-1">
+                <!-- Usage / How to Play -->
+                <div class="glass-panel p-4 rounded-2xl text-slate-800">
+                    <h3 class="text-sm font-black text-blue-900 border-b-2 border-white pb-1.5 mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-question text-amber-500"></i> 사용법 (조작 방식)
+                    </h3>
+                    <ul class="text-xs space-y-1.5 font-bold text-slate-700">
+                        <li class="flex justify-between"><span><kbd class="px-1.5 py-0.5 bg-white rounded border shadow">←</kbd> <kbd class="px-1.5 py-0.5 bg-white rounded border shadow">→</kbd></span> <span>좌우 이동</span></li>
+                        <li class="flex justify-between"><span><kbd class="px-1.5 py-0.5 bg-white rounded border shadow">↑</kbd></span> <span>블록 회전</span></li>
+                        <li class="flex justify-between"><span><kbd class="px-1.5 py-0.5 bg-white rounded border shadow">↓</kbd></span> <span>소프트 드롭</span></li>
+                        <li class="flex justify-between"><span><kbd class="px-1.5 py-0.5 bg-white rounded border shadow">Space</kbd></span> <span>하드 드롭 (즉시)</span></li>
+                        <li class="flex justify-between"><span><kbd class="px-1.5 py-0.5 bg-white rounded border shadow">C</kbd> / <kbd class="px-1.5 py-0.5 bg-white rounded border shadow">Shift</kbd></span> <span>보관 (Hold)</span></li>
+                        <li class="flex justify-between"><span><kbd class="px-1.5 py-0.5 bg-white rounded border shadow">P</kbd></span> <span>일시정지</span></li>
+                    </ul>
+                </div>
+
+                <!-- Disney characters key description -->
+                <div class="glass-panel p-4 rounded-2xl text-slate-800 text-xs">
+                    <h3 class="font-black text-blue-900 border-b-2 border-white pb-1.5 mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-palette text-pink-500"></i> 테트리스 캐릭터 도감
+                    </h3>
+                    <div class="grid grid-cols-2 gap-1.5 font-bold">
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-green-500 shadow-sm flex items-center justify-center text-[8px]">👁️</span> Mike (S)</div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-cyan-400 shadow-sm flex items-center justify-center text-[8px]">😈</span> Sulley (I)</div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-pink-500 shadow-sm flex items-center justify-center text-[8px]">🐻</span> Lotso (T)</div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-blue-600 shadow-sm flex items-center justify-center text-[8px]">👽</span> Stitch (J)</div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-yellow-400 shadow-sm flex items-center justify-center text-[8px]">🤠</span> Woody (O)</div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-red-500 shadow-sm flex items-center justify-center text-[8px]">😡</span> Anger (Z)</div>
+                        <div class="flex items-center gap-1.5"><span class="w-4 h-4 rounded-full bg-orange-400 shadow-sm flex items-center justify-center text-[8px]">🐠</span> Nemo (L)</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative order-1 lg:order-2 flex-grow max-w-[340px] sm:max-w-[380px] w-full">
+                <!-- Outer custom Toy Frame -->
+                <div class="bg-amber-800 border-4 border-yellow-400 rounded-3xl p-3 shadow-2xl relative">
+                    <!-- Top Panel of Frame (Brand Name) -->
+                    <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-red-600 px-6 py-1 rounded-full border-2 border-white font-black text-xs shadow-md tracking-wider">
+                        TOY TETRIS
+                    </div>
+                    
+                    <!-- 3D Viewport -->
+                    <div id="game-canvas-container" class="w-full aspect-[10/20] bg-slate-900 overflow-hidden relative">
+                        <!-- Canvas loads here -->
+                    </div>
+
+                    <!-- Paused / Overlay Screens Inside the Toybox Gameboard -->
+                    <div id="game-pause-overlay" class="hidden absolute inset-0 bg-slate-900/80 rounded-3xl flex flex-col items-center justify-center text-white z-20">
+                        <i class="fa-solid fa-pause text-5xl text-yellow-400 animate-pulse mb-3"></i>
+                        <p class="text-xl font-black">일시 정지됨</p>
+                        <p class="text-xs text-slate-300 mt-1">계속하려면 'P' 키 또는 다시 시작 버튼</p>
+                        <button onclick="togglePause()" class="mt-4 px-4 py-2 bg-yellow-400 text-slate-900 font-extrabold rounded-full shadow hover:bg-yellow-300 toy-button">
+                            재개하기
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Info Displays (Next, Hold, Score, level) -->
+            <div class="w-full lg:w-60 flex flex-col gap-3 order-2 lg:order-3">
+                <!-- Info Grid for Stats -->
+                <div class="grid grid-cols-2 lg:grid-cols-1 gap-3">
+                    
+                    <!-- Score & Level Card -->
+                    <div class="glass-panel p-4 rounded-2xl flex flex-col justify-between">
+                        <div class="space-y-2">
+                            <div class="text-center bg-white/40 rounded-xl py-1 border border-white/60">
+                                <span class="text-[10px] font-extrabold text-blue-900 block">SCORE</span>
+                                <span id="game-score" class="text-xl font-black text-red-500">00000</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-1 text-center">
+                                <div class="bg-white/40 rounded-xl py-1 border border-white/60">
+                                    <span class="text-[9px] font-extrabold text-blue-900 block">LEVEL</span>
+                                    <span id="game-level" class="text-base font-black text-blue-600">1</span>
+                                </div>
+                                <div class="bg-white/40 rounded-xl py-1 border border-white/60">
+                                    <span class="text-[9px] font-extrabold text-blue-900 block">LINES</span>
+                                    <span id="game-lines" class="text-base font-black text-orange-500">0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Next & Hold Block Card -->
+                    <div class="glass-panel p-4 rounded-2xl flex flex-col justify-between">
+                        <div class="grid grid-cols-2 gap-2 text-center">
+                            <!-- Next -->
+                            <div class="bg-white/40 p-2 rounded-xl border border-white/60 flex flex-col items-center">
+                                <span class="text-[10px] font-extrabold text-blue-900 block mb-1">NEXT</span>
+                                <div id="next-preview-box" class="w-14 h-14 bg-slate-800/20 rounded-lg flex items-center justify-center relative overflow-hidden text-2xl">
+                                    🤖
+                                </div>
+                            </div>
+                            <!-- Hold -->
+                            <div class="bg-white/40 p-2 rounded-xl border border-white/60 flex flex-col items-center">
+                                <span class="text-[10px] font-extrabold text-blue-900 block mb-1">HOLD</span>
+                                <div id="hold-preview-box" class="w-14 h-14 bg-slate-800/20 rounded-lg flex items-center justify-center relative overflow-hidden text-2xl">
+                                    🎒
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Quick Control Options -->
+                <div class="glass-panel p-4 rounded-2xl flex justify-around gap-2">
+                    <button onclick="togglePause()" class="flex-1 py-2 bg-blue-500 text-white rounded-xl font-black text-xs shadow hover:brightness-110 active:scale-95 transition toy-button flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-pause"></i> 일시정지
+                    </button>
+                    <button onclick="showLobby()" class="flex-1 py-2 bg-red-500 text-white rounded-xl font-black text-xs shadow hover:brightness-110 active:scale-95 transition toy-button flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-rotate-left"></i> 나가기
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <div id="touch-controls" class="w-full max-w-lg mt-4 hidden grid-cols-5 gap-2 px-2 pb-4">
+            <button id="ctrl-hold" class="toy-button h-14 rounded-2xl bg-amber-500 text-white flex flex-col items-center justify-center shadow-lg border-b-4 border-amber-700 font-extrabold text-xs">
+                <i class="fa-solid fa-backpack text-lg"></i>
+                <span>HOLD</span>
+            </button>
+            <button id="ctrl-left" class="toy-button h-14 rounded-2xl bg-blue-500 text-white flex items-center justify-center shadow-lg border-b-4 border-blue-700 text-2xl">
+                <i class="fa-solid fa-caret-left"></i>
+            </button>
+            <div class="flex flex-col gap-1">
+                <button id="ctrl-rotate" class="toy-button h-14 rounded-2xl bg-yellow-400 text-slate-900 flex flex-col items-center justify-center shadow-lg border-b-4 border-yellow-600 font-black text-xs">
+                    <i class="fa-solid fa-rotate text-lg"></i>
+                    <span>ROTATE</span>
+                </button>
+            </div>
+            <button id="ctrl-right" class="toy-button h-14 rounded-2xl bg-blue-500 text-white flex items-center justify-center shadow-lg border-b-4 border-blue-700 text-2xl">
+                <i class="fa-solid fa-caret-right"></i>
+            </button>
+            <button id="ctrl-hard" class="toy-button h-14 rounded-2xl bg-red-500 text-white flex flex-col items-center justify-center shadow-lg border-b-4 border-red-700 font-black text-xs">
+                <i class="fa-solid fa-angles-down text-lg"></i>
+                <span>HARD</span>
+            </button>
+            <!-- Sub row full soft drop -->
+            <button id="ctrl-soft" class="col-span-5 toy-button h-11 rounded-2xl bg-slate-600 text-white flex items-center justify-center gap-2 shadow-lg border-b-4 border-slate-800 font-bold text-sm">
+                <i class="fa-solid fa-angle-down"></i> 천천히 내리기 (SOFT DROP)
+            </button>
+        </div>
+
+    </main>
+
+    <div id="gameover-modal" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="glass-panel p-8 rounded-3xl w-full max-w-sm text-center relative animate-scale-up border-4 border-red-400">
+            <div class="absolute -top-12 left-1/2 transform -translate-x-1/2 bg-red-500 text-white w-20 h-20 rounded-full flex items-center justify-center shadow-xl border-4 border-white text-3xl">
+                <i class="fa-solid fa-face-sad-cry"></i>
+            </div>
+            
+            <h2 class="text-3xl font-black text-red-600 mt-6 tracking-wider">GAME OVER</h2>
+            <p class="text-slate-700 font-bold mt-2">우디의 친구들을 모두 구조하지 못했어요!</p>
+
+            <div class="my-6 bg-white/50 py-3 px-4 rounded-2xl border border-white flex flex-col space-y-2">
+                <div class="flex justify-between font-bold text-slate-700">
+                    <span>최종 점수:</span>
+                    <span id="modal-score" class="text-xl font-black text-blue-900">0</span>
+                </div>
+                <div class="flex justify-between font-bold text-slate-700">
+                    <span>달성 레벨:</span>
+                    <span id="modal-level" class="text-lg font-black text-emerald-600">0</span>
+                </div>
+                <div class="flex justify-between font-bold text-slate-700">
+                    <span>지운 줄 수:</span>
+                    <span id="modal-lines" class="text-lg font-black text-orange-600">0</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+                <button onclick="restartGame()" class="py-3 bg-gradient-to-r from-yellow-400 to-orange-500 text-white rounded-xl font-black shadow-lg hover:brightness-110 active:scale-95 transition toy-button">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> 다시 도전하기
+                </button>
+                <button onclick="showLobby()" class="py-2 bg-slate-300 text-slate-800 rounded-xl font-black shadow hover:bg-slate-200 transition toy-button">
+                    메인 메뉴로
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <footer class="relative z-10 text-center text-xs font-bold text-blue-900 mt-6 bg-blue-100/40 px-4 py-1.5 rounded-full shadow-inner">
+        <p>&copy; 2026 Toy Tetris. Made with Disney & Pixar Inspirations. Have fun! 🚀</p>
+    </footer>
+
+    <script>
+        let audioCtx = null;
+        let isSoundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playSynthSound(freq, type, duration, vol = 0.1) {
+            if (!isSoundEnabled) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            osc.type = type; // 'sine', 'square', 'sawtooth', 'triangle'
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            
+            gainNode.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.00001, audioCtx.currentTime + duration);
+
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        // Play standard sound effects
+        function soundMove() { playSynthSound(220, 'sine', 0.1, 0.08); }
+        function soundRotate() { playSynthSound(440, 'triangle', 0.12, 0.1); }
+        function soundHold() { playSynthSound(587, 'sine', 0.15, 0.1); }
+        function soundLanding() { playSynthSound(130, 'triangle', 0.18, 0.15); }
+        function soundLineClear() {
+            // Happy cheerful arpeggio chord
+            setTimeout(() => playSynthSound(523, 'square', 0.15, 0.08), 0);   // C
+            setTimeout(() => playSynthSound(659, 'square', 0.15, 0.08), 80);  // E
+            setTimeout(() => playSynthSound(783, 'square', 0.15, 0.08), 160); // G
+            setTimeout(() => playSynthSound(1046, 'square', 0.3, 0.08), 240); // High C
+        }
+        function soundGameOver() {
+            // Sad descending sequence
+            setTimeout(() => playSynthSound(392, 'sawtooth', 0.3, 0.1), 0);   // G
+            setTimeout(() => playSynthSound(349, 'sawtooth', 0.3, 0.1), 150); // F
+            setTimeout(() => playSynthSound(311, 'sawtooth', 0.3, 0.1), 300); // Eb
+            setTimeout(() => playSynthSound(261, 'sawtooth', 0.5, 0.1), 450); // C
+        }
+
+        // Toggle sound state
+        document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+            isSoundEnabled = !isSoundEnabled;
+            const icon = document.getElementById('sound-icon');
+            if (isSoundEnabled) {
+                icon.className = 'fa-solid fa-volume-high text-xl';
+                playSynthSound(440, 'sine', 0.15, 0.1);
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark text-xl';
+            }
+        });
+
+
+        // Generate beautiful 2D canvases to map as textures to our 3D blocks.
+        const charColors = {
+            1: '#22c55e', // Mike: Green
+            2: '#22d3ee', // Sulley: Cyan
+            3: '#ec4899', // Lotso: Pink/Purple
+            4: '#2563eb', // Stitch: Rich Blue
+            5: '#facc15', // Woody: Yellow
+            6: '#ef4444', // Anger: Red
+            7: '#fb923c'  // Nemo: Orange
+        };
+
+        const charEmojis = {
+            1: '👁️', 2: '😈', 3: '🐻', 4: '👽', 5: '🤠', 6: '😡', 7: '🐠'
+        };
+
+        function createCharacterTexture(type) {
+            const size = 128;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+
+            // Draw Base Background Gradient
+            const grad = ctx.createRadialGradient(size/2, size/2, size/10, size/2, size/2, size/2);
+            grad.addColorStop(0, '#ffffff');
+            grad.addColorStop(0.3, charColors[type]);
+            grad.addColorStop(1, adjustColorBrightness(charColors[type], -30));
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, size, size);
+
+            // Draw glossy border highlight
+            ctx.lineWidth = 10;
+            ctx.strokeStyle = '#ffffff';
+            ctx.strokeRect(0, 0, size, size);
+
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = adjustColorBrightness(charColors[type], -40);
+            ctx.strokeRect(8, 8, size-16, size-16);
+
+            // Draw cute character features
+            ctx.save();
+            if (type === 1) { // Green: Mike Wazowski (One Giant Cute Eye)
+                // Eye outer white
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(64, 55, 30, 0, Math.PI * 2);
+                ctx.fill();
+                // Iris
+                ctx.fillStyle = '#4ade80';
+                ctx.beginPath();
+                ctx.arc(64, 55, 18, 0, Math.PI * 2);
+                ctx.fill();
+                // Pupil
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.arc(64, 55, 10, 0, Math.PI * 2);
+                ctx.fill();
+                // Highlights
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(58, 49, 4, 0, Math.PI * 2);
+                ctx.arc(70, 52, 2, 0, Math.PI * 2);
+                ctx.fill();
+                // Mouth
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(64, 95, 12, 0, Math.PI, true);
+                ctx.stroke();
+            } 
+            else if (type === 2) { // Cyan: Sulley (Purple Spots + Big Eyes)
+                // Draw spots
+                ctx.fillStyle = '#a855f7';
+                ctx.beginPath();
+                ctx.arc(20, 20, 15, 0, Math.PI * 2);
+                ctx.arc(108, 100, 18, 0, Math.PI * 2);
+                ctx.arc(110, 25, 12, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Eyes
+                drawSimpleEyes(ctx, size, 45, 83, 50);
+                // Cute mouth
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(64, 85, 10, 0, Math.PI);
+                ctx.stroke();
+            } 
+            else if (type === 3) { // Pink/Purple: Lotso (Cute Teddy Nose & Eyes)
+                // Cheeks/snout white background
+                ctx.fillStyle = '#fce7f3';
+                ctx.beginPath();
+                ctx.ellipse(64, 80, 24, 16, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // Cute nose
+                ctx.fillStyle = '#db2777';
+                ctx.beginPath();
+                ctx.ellipse(64, 73, 12, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+                // Eyes
+                drawSimpleEyes(ctx, size, 45, 83, 46);
+                // Blush
+                ctx.fillStyle = 'rgba(219,39,119,0.3)';
+                ctx.beginPath();
+                ctx.arc(32, 70, 8, 0, Math.PI*2);
+                ctx.arc(96, 70, 8, 0, Math.PI*2);
+                ctx.fill();
+            } 
+            else if (type === 4) { // Blue: Stitch (Expressive Alien Style Eyes)
+                // Stitch light blue eye patches
+                ctx.fillStyle = '#93c5fd';
+                ctx.beginPath();
+                ctx.ellipse(38, 55, 18, 25, Math.PI / 10, 0, Math.PI * 2);
+                ctx.ellipse(90, 55, 18, 25, -Math.PI / 10, 0, Math.PI * 2);
+                ctx.fill();
+                // Giant black eyes
+                ctx.fillStyle = '#0f172a';
+                ctx.beginPath();
+                ctx.ellipse(38, 55, 11, 16, Math.PI / 10, 0, Math.PI * 2);
+                ctx.ellipse(90, 55, 11, 16, -Math.PI / 10, 0, Math.PI * 2);
+                ctx.fill();
+                // Highlights
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(34, 48, 4, 0, Math.PI*2);
+                ctx.arc(86, 48, 4, 0, Math.PI*2);
+                ctx.fill();
+                // Smile
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(64, 82, 14, 0.1 * Math.PI, 0.9 * Math.PI);
+                ctx.stroke();
+            } 
+            else if (type === 5) { // Yellow: Woody / Happy Face
+                // Wide cheerful cheeks
+                ctx.fillStyle = '#ff8080';
+                // Eyes
+                drawSimpleEyes(ctx, size, 42, 86, 48);
+                // Rosy cheeks
+                ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+                ctx.beginPath();
+                ctx.arc(30, 75, 10, 0, Math.PI * 2);
+                ctx.arc(98, 75, 10, 0, Math.PI * 2);
+                ctx.fill();
+                // Big happy smile
+                ctx.fillStyle = '#450a0a';
+                ctx.beginPath();
+                ctx.arc(64, 76, 16, 0, Math.PI);
+                ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                // Teeth bar
+                ctx.fillRect(52, 76, 24, 4);
+            } 
+            else if (type === 6) { // Red: Anger (Angled Brows, Determined mouth)
+                // Angry angled eyes
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(30, 40); ctx.lineTo(54, 48); ctx.lineTo(48, 62); ctx.lineTo(28, 54); ctx.closePath();
+                ctx.moveTo(98, 40); ctx.lineTo(74, 48); ctx.lineTo(80, 62); ctx.lineTo(100, 54); ctx.closePath();
+                ctx.fill();
+
+                // Pupils looking inward
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(43, 53, 5, 0, Math.PI * 2);
+                ctx.arc(85, 53, 5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Unibrow / angry line
+                ctx.strokeStyle = '#7f1d1d';
+                ctx.lineWidth = 6;
+                ctx.beginPath();
+                ctx.moveTo(25, 36); ctx.lineTo(64, 45); ctx.lineTo(103, 36);
+                ctx.stroke();
+
+                // Mouth
+                ctx.fillStyle = '#7f1d1d';
+                ctx.fillRect(44, 80, 40, 10);
+            } 
+            else if (type === 7) { // Orange: Nemo (Clownfish Stripes)
+                // White stripes
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(20, 0, 15, size);
+                ctx.fillRect(90, 0, 15, size);
+                // Stripe black borders
+                ctx.fillStyle = '#000000';
+                ctx.fillRect(15, 0, 5, size);
+                ctx.fillRect(35, 0, 5, size);
+                ctx.fillRect(85, 0, 5, size);
+                ctx.fillRect(105, 0, 5, size);
+
+                // Cute round fish eyes
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(44, 55, 14, 0, Math.PI*2);
+                ctx.arc(84, 55, 14, 0, Math.PI*2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ea580c'; // orange iris
+                ctx.beginPath();
+                ctx.arc(44, 55, 8, 0, Math.PI*2);
+                ctx.arc(84, 55, 8, 0, Math.PI*2);
+                ctx.fill();
+
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(44, 55, 4, 0, Math.PI*2);
+                ctx.arc(84, 55, 4, 0, Math.PI*2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            const tex = new THREE.CanvasTexture(canvas);
+            return tex;
+        }
+
+        function drawSimpleEyes(ctx, size, leftX, rightX, centerY) {
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(leftX, centerY, 12, 0, Math.PI * 2);
+            ctx.arc(rightX, centerY, 12, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#000000';
+            ctx.beginPath();
+            ctx.arc(leftX + 2, centerY, 6, 0, Math.PI * 2);
+            ctx.arc(rightX - 2, centerY, 6, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(leftX + 1, centerY - 3, 2.5, 0, Math.PI * 2);
+            ctx.arc(rightX - 3, centerY - 3, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Helper to adjust color hex brightness
+        function adjustColorBrightness(hex, percent) {
+            let num = parseInt(hex.replace("#",""), 16),
+                amt = Math.round(2.55 * percent),
+                R = (num >> 16) + amt,
+                G = (num >> 8 & 0x00FF) + amt,
+                B = (num & 0x0000FF) + amt;
+            return "#" + (0x1000000 + (R<255?R<0?0:R:255)*0x10000 + (G<255?G<0?0:G:255)*0x100 + (B<255?B<0?0:B:255)).toString(16).slice(1);
+        }
+
+
+        const BOARD_COLS = 10;
+        const BOARD_ROWS = 20;
+
+        let board = Array.from({ length: BOARD_ROWS }, () => Array(BOARD_COLS).fill(0));
+        let activePiece = null;
+        let nextPieceType = null;
+        let holdPieceType = null;
+        let canHold = true;
+
+        let score = 0;
+        let level = 1;
+        let linesClearedCount = 0;
+        let isGameOver = false;
+        let isPaused = false;
+        let difficulty = 'normal'; // easy, normal, hard
+        let fallTimer = null;
+        let gameLoopSpeed = 1000; // Milliseconds per drop step
+
+        // Standard Tetris Tetromino Shapes mapped to character textures
+        // Type indices: 1 = Mike, 2 = Sulley, 3 = Lotso, 4 = Stitch, 5 = Woody, 6 = Anger, 7 = Nemo
+        const TETROMINOES = {
+            1: { // S Block (Mike Wazowski)
+                shape: [[0, 1, 1], [1, 1, 0]]
+            },
+            2: { // I Block (Sulley)
+                shape: [[1, 1, 1, 1]]
+            },
+            3: { // T Block (Lotso)
+                shape: [[0, 1, 0], [1, 1, 1]]
+            },
+            4: { // J Block (Stitch)
+                shape: [[1, 0, 0], [1, 1, 1]]
+            },
+            5: { // O Block (Woody)
+                shape: [[1, 1], [1, 1]]
+            },
+            6: { // Z Block (Anger)
+                shape: [[1, 1, 0], [0, 1, 1]]
+            },
+            7: { // L Block (Nemo)
+                shape: [[0, 0, 1], [1, 1, 1]]
+            }
+        };
+
+
+        let scene, camera, renderer;
+        let blockMeshes = []; // 2D array [row][col] mapping to rendered meshes
+        let activeGroupMesh = null; // Group showing current active piece
+        const BLOCK_SIZE = 1; // Mesh size unit
+
+        // Precompute materials to avoid dynamic lag
+        const blockMaterials = {};
+        function initCharacterMaterials() {
+            for (let i = 1; i <= 7; i++) {
+                const tex = createCharacterTexture(i);
+                
+                // Front face material with the cute Disney character face
+                const faceMat = new THREE.MeshPhysicalMaterial({
+                    map: tex,
+                    roughness: 0.1,
+                    metalness: 0.1,
+                    clearcoat: 0.8,
+                    clearcoatRoughness: 0.1
+                });
+
+                // Glossy matching side material
+                const sideMat = new THREE.MeshPhysicalMaterial({
+                    color: charColors[i],
+                    roughness: 0.15,
+                    metalness: 0.1,
+                    clearcoat: 0.7,
+                    clearcoatRoughness: 0.15
+                });
+
+                // Standard materials array order: px, nx, py, ny, pz (front), nz
+                blockMaterials[i] = [
+                    sideMat, sideMat, sideMat, sideMat, faceMat, sideMat
+                ];
+            }
+        }
+
+        // Setup Scene elements
+        function init3DScene() {
+            const container = document.getElementById('game-canvas-container');
+            container.innerHTML = ''; // clear previous rendering
+
+            // Dimensions of viewport
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            scene = new THREE.Scene();
+            // Cozy ambient sky color tint background to blend with container
+            scene.background = new THREE.Color('#1e293b');
+
+            // Perspective Camera tilted slightly down for excellent 3D look
+            camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000);
+            
+            // Position camera centrally over board coordinates
+            camera.position.set(BOARD_COLS / 2 - 0.5, BOARD_ROWS / 2, 14);
+            camera.lookAt(BOARD_COLS / 2 - 0.5, BOARD_ROWS / 2, 0);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(width, height);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Add lighting
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.7);
+            dirLight.position.set(5, 25, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            scene.add(dirLight);
+
+            // Add subtle colorful rim point lights for Pixar shine effect
+            const pointLight = new THREE.PointLight(0xfacc15, 0.5, 20);
+            pointLight.position.set(-5, 10, 5);
+            scene.add(pointLight);
+
+            // Create Wood board border markers
+            const borderGeo = new THREE.BoxGeometry(0.2, BOARD_ROWS, 0.5);
+            const borderMat = new THREE.MeshStandardMaterial({ color: 0xb45309 }); // Deep warm wood orange
+            
+            const leftBorder = new THREE.Mesh(borderGeo, borderMat);
+            leftBorder.position.set(-0.6, BOARD_ROWS / 2 - 0.5, 0);
+            scene.add(leftBorder);
+
+            const rightBorder = new THREE.Mesh(borderGeo, borderMat);
+            rightBorder.position.set(BOARD_COLS - 0.4, BOARD_ROWS / 2 - 0.5, 0);
+            scene.add(rightBorder);
+
+            const bottomBorder = new THREE.Mesh(new THREE.BoxGeometry(BOARD_COLS + 1.2, 0.2, 0.5), borderMat);
+            bottomBorder.position.set(BOARD_COLS / 2 - 0.5, -0.6, 0);
+            scene.add(bottomBorder);
+
+            // Initialize visual mesh tracker board
+            blockMeshes = Array.from({ length: BOARD_ROWS }, () => Array(BOARD_COLS).fill(null));
+
+            // Start Animation Loop
+            animate();
+        }
+
+        // Window resize responsive adjustments
+        window.addEventListener('resize', () => {
+            const container = document.getElementById('game-canvas-container');
+            if (renderer && camera && container) {
+                const width = container.clientWidth;
+                const height = container.clientHeight;
+                renderer.setSize(width, height);
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+            }
+        });
+
+
+        // Create an individual beautiful 3D block
+        function createBlockMesh(type) {
+            // Box with slightly bevel-like feel via chamfer or custom glossy material
+            const geo = new THREE.BoxGeometry(0.95, 0.95, 0.95);
+            const materials = blockMaterials[type];
+            const mesh = new THREE.Mesh(geo, materials);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            return mesh;
+        }
+
+        // Draw / Sync current active falling tetromino in 3D
+        function updateActivePieceMesh() {
+            if (activeGroupMesh) {
+                scene.remove(activeGroupMesh);
+            }
+
+            if (!activePiece) return;
+
+            activeGroupMesh = new THREE.Group();
+            const shape = activePiece.shape;
+            const type = activePiece.type;
+
+            for (let r = 0; r < shape.length; r++) {
+                for (let c = 0; c < shape[r].length; c++) {
+                    if (shape[r][c] !== 0) {
+                        const cellMesh = createBlockMesh(type);
+                        // Offset matching local rotation orientation structure
+                        cellMesh.position.set(c, -r, 0);
+                        activeGroupMesh.add(cellMesh);
+                    }
+                }
+            }
+
+            // Sync with physical coordinate grid position
+            // Reverse Y coordinates because Tetris starts top (row 0 at visual Y=20)
+            syncActivePiecePosition();
+            scene.add(activeGroupMesh);
+        }
+
+        function syncActivePiecePosition() {
+            if (!activeGroupMesh || !activePiece) return;
+            // Map row indices (top-to-bottom 0..19) to actual Y coordinates (bottom-to-top 0..19)
+            activeGroupMesh.position.set(
+                activePiece.col,
+                BOARD_ROWS - 1 - activePiece.row,
+                0
+            );
+        }
+
+        // Sync locked static board blocks 
+        function syncStaticBoardMeshes() {
+            for (let r = 0; r < BOARD_ROWS; r++) {
+                for (let c = 0; c < BOARD_COLS; c++) {
+                    const type = board[r][c];
+                    const existingMesh = blockMeshes[r][c];
+
+                    if (type === 0) {
+                        if (existingMesh) {
+                            scene.remove(existingMesh);
+                            blockMeshes[r][c] = null;
+                        }
+                    } else {
+                        // If type changed or doesn't exist, recreate it
+                        if (!existingMesh || existingMesh.userData.type !== type) {
+                            if (existingMesh) scene.remove(existingMesh);
+
+                            const newMesh = createBlockMesh(type);
+                            // Y mapped bottom to top: (BOARD_ROWS - 1 - r)
+                            newMesh.position.set(c, BOARD_ROWS - 1 - r, 0);
+                            newMesh.userData = { type: type };
+                            scene.add(newMesh);
+                            blockMeshes[r][c] = newMesh;
+                        }
+                    }
+                }
+            }
+        }
+
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // Subtle rotation and bobbing effect of active piece to make it feel alive!
+            if (activeGroupMesh && !isPaused && !isGameOver) {
+                // Add a cute breathing scale animation
+                const time = Date.now() * 0.003;
+                activeGroupMesh.scale.x = 1.0 + Math.sin(time) * 0.012;
+                activeGroupMesh.scale.y = 1.0 + Math.cos(time) * 0.012;
+            }
+
+            renderer.render(scene, camera);
+        }
+
+
+        function selectRandomPieceType() {
+            // Types are 1 to 7
+            return Math.floor(Math.random() * 7) + 1;
+        }
+
+        function createPiece(type) {
+            const pieceData = TETROMINOES[type];
+            return {
+                type: type,
+                shape: pieceData.shape.map(row => [...row]),
+                row: 0,
+                // Center the tetromino horizontally on spawn
+                col: Math.floor((BOARD_COLS - pieceData.shape[0].length) / 2)
+            };
+        }
+
+        // Collision Check
+        function checkCollision(shape, row, col) {
+            for (let r = 0; r < shape.length; r++) {
+                for (let c = 0; c < shape[r].length; c++) {
+                    if (shape[r][c] !== 0) {
+                        const nextRow = row + r;
+                        const nextCol = col + c;
+
+                        // Check outer board bounds
+                        if (nextCol < 0 || nextCol >= BOARD_COLS || nextRow >= BOARD_ROWS) {
+                            return true;
+                        }
+                        // Check stacked blocks
+                        if (nextRow >= 0 && board[nextRow][nextCol] !== 0) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
+        // Lock piece onto grid board
+        function lockPiece() {
+            const shape = activePiece.shape;
+            const type = activePiece.type;
+
+            for (let r = 0; r < shape.length; r++) {
+                for (let c = 0; c < shape[r].length; c++) {
+                    if (shape[r][c] !== 0) {
+                        const targetRow = activePiece.row + r;
+                        const targetCol = activePiece.col + c;
+
+                        if (targetRow < 0) {
+                            // Hit above screen - Game over!
+                            triggerGameOver();
+                            return;
+                        }
+                        board[targetRow][targetCol] = type;
+                    }
+                }
+            }
+
+            soundLanding();
+            checkAndClearLines();
+            canHold = true;
+
+            // Spawn next block
+            spawnNewPiece();
+        }
+
+        // Check for complete lines and animate them clearing
+        function checkAndClearLines() {
+            let linesClearedThisTurn = 0;
+
+            for (let r = BOARD_ROWS - 1; r >= 0; r--) {
+                const isLineFull = board[r].every(cell => cell !== 0);
+                if (isLineFull) {
+                    linesClearedThisTurn++;
+
+                    // Animate line blocks scale-down in 3D scene before popping
+                    for (let c = 0; c < BOARD_COLS; c++) {
+                        const mesh = blockMeshes[r][c];
+                        if (mesh) {
+                            // Spin visual block before disappearing
+                            mesh.rotation.y += Math.PI;
+                            mesh.scale.set(0.1, 0.1, 0.1);
+                        }
+                    }
+
+                    // Shift entire board rows down
+                    board.splice(r, 1);
+                    board.unshift(Array(BOARD_COLS).fill(0));
+                    r++; // Recheck same index row shifted down
+                }
+            }
+
+            if (linesClearedThisTurn > 0) {
+                linesClearedCount += linesClearedThisTurn;
+                
+                // Disney Scoring multiplier!
+                const scoreTable = [0, 100, 300, 500, 800];
+                score += scoreTable[linesClearedThisTurn] * level;
+
+                // Level up speed modifier
+                if (linesClearedCount >= level * 10) {
+                    level++;
+                    updateFallSpeed();
+                }
+
+                soundLineClear();
+                syncStaticBoardMeshes();
+                updateUI();
+            } else {
+                syncStaticBoardMeshes();
+            }
+        }
+
+        // Spawns active falling block
+        function spawnNewPiece() {
+            if (nextPieceType === null) {
+                nextPieceType = selectRandomPieceType();
+            }
+
+            activePiece = createPiece(nextPieceType);
+            nextPieceType = selectRandomPieceType();
+
+            // Check immediate block spawn collision
+            if (checkCollision(activePiece.shape, activePiece.row, activePiece.col)) {
+                triggerGameOver();
+                return;
+            }
+
+            updateActivePieceMesh();
+            updateUI();
+        }
+
+
+        function movePiece(dx, dy) {
+            if (isGameOver || isPaused) return;
+            
+            if (!checkCollision(activePiece.shape, activePiece.row + dy, activePiece.col + dx)) {
+                activePiece.row += dy;
+                activePiece.col += dx;
+                syncActivePiecePosition();
+                soundMove();
+                return true;
+            }
+            return false;
+        }
+
+        function rotatePiece() {
+            if (isGameOver || isPaused) return;
+
+            const shape = activePiece.shape;
+            const N = shape.length;
+            const M = shape[0].length;
+            
+            // Transpose and reverse rows to rotate 90 deg clockwise
+            const rotated = Array.from({ length: M }, () => Array(N).fill(0));
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < M; c++) {
+                    rotated[c][N - 1 - r] = shape[r][c];
+                }
+            }
+
+            // Standard Wall Kick logic simple form
+            let originalCol = activePiece.col;
+            let kick = 0;
+
+            // Check if rotation fits, adjust wall boundary kick offset if needed
+            if (checkCollision(rotated, activePiece.row, activePiece.col)) {
+                // Try kicking left
+                if (!checkCollision(rotated, activePiece.row, activePiece.col - 1)) {
+                    kick = -1;
+                }
+                // Try kicking right
+                else if (!checkCollision(rotated, activePiece.row, activePiece.col + 1)) {
+                    kick = 1;
+                }
+                // Try double kick
+                else if (!checkCollision(rotated, activePiece.row, activePiece.col - 2)) {
+                    kick = -2;
+                }
+                else if (!checkCollision(rotated, activePiece.row, activePiece.col + 2)) {
+                    kick = 2;
+                }
+                else {
+                    // Cannot rotate
+                    return;
+                }
+            }
+
+            activePiece.col += kick;
+            activePiece.shape = rotated;
+            updateActivePieceMesh();
+            soundRotate();
+        }
+
+        function dropPiece() {
+            if (isGameOver || isPaused) return;
+
+            if (!movePiece(0, 1)) {
+                // If collision downwards, lock it into place
+                lockPiece();
+            }
+        }
+
+        function hardDropPiece() {
+            if (isGameOver || isPaused) return;
+
+            let dropDistance = 0;
+            while (!checkCollision(activePiece.shape, activePiece.row + 1, activePiece.col)) {
+                activePiece.row++;
+                dropDistance++;
+            }
+            
+            if (dropDistance > 0) {
+                score += dropDistance * 2;
+                syncActivePiecePosition();
+            }
+            lockPiece();
+        }
+
+        function holdPiece() {
+            if (isGameOver || isPaused || !canHold) return;
+
+            soundHold();
+            const currentType = activePiece.type;
+
+            if (holdPieceType === null) {
+                holdPieceType = currentType;
+                activePiece = createPiece(nextPieceType);
+                nextPieceType = selectRandomPieceType();
+            } else {
+                const temp = holdPieceType;
+                holdPieceType = currentType;
+                activePiece = createPiece(temp);
+            }
+
+            canHold = false;
+            updateActivePieceMesh();
+            updateUI();
+        }
+
+
+        function updateUI() {
+            document.getElementById('game-score').innerText = String(score).padStart(5, '0');
+            document.getElementById('game-level').innerText = level;
+            document.getElementById('game-lines').innerText = linesClearedCount;
+
+            // Render Character Emojis inside glass next/hold previews
+            const nextBox = document.getElementById('next-preview-box');
+            if (nextPieceType) {
+                nextBox.innerHTML = `<span class="text-3xl animate-bounce" style="color: ${charColors[nextPieceType]}">${charEmojis[nextPieceType]}</span>`;
+            } else {
+                nextBox.innerHTML = '🤖';
+            }
+
+            const holdBox = document.getElementById('hold-preview-box');
+            if (holdPieceType) {
+                holdBox.innerHTML = `<span class="text-3xl" style="color: ${charColors[holdPieceType]}">${charEmojis[holdPieceType]}</span>`;
+            } else {
+                holdBox.innerHTML = '🎒';
+            }
+        }
+
+        // Toggle Difficulty Setup
+        function setDifficulty(diff) {
+            difficulty = diff;
+            
+            // Clean previous active state
+            document.querySelectorAll('.diff-btn').forEach(btn => {
+                btn.className = 'diff-btn toy-button py-3 px-2 rounded-2xl border-4 border-slate-300 bg-white/40 text-slate-700 font-black shadow';
+            });
+
+            // Set current active button styles
+            const easyBtn = document.getElementById('diff-easy');
+            const normBtn = document.getElementById('diff-normal');
+            const hardBtn = document.getElementById('diff-hard');
+
+            if (diff === 'easy') {
+                easyBtn.className = 'diff-btn toy-button py-3 px-2 rounded-2xl border-4 border-emerald-400 bg-emerald-500 text-white font-black shadow-lg scale-105';
+            } else if (diff === 'normal') {
+                normBtn.className = 'diff-btn toy-button py-3 px-2 rounded-2xl border-4 border-blue-400 bg-blue-500 text-white font-black shadow-lg scale-105';
+            } else if (diff === 'hard') {
+                hardBtn.className = 'diff-btn toy-button py-3 px-2 rounded-2xl border-4 border-rose-400 bg-rose-500 text-white font-black shadow-lg scale-105';
+            }
+
+            playSynthSound(330, 'sine', 0.1, 0.1);
+        }
+
+        function updateFallSpeed() {
+            // Adjust speed multiplier based on Difficulty settings
+            let difficultyMultiplier = 1.0;
+            if (difficulty === 'easy') difficultyMultiplier = 1.4;
+            if (difficulty === 'hard') difficultyMultiplier = 0.65;
+
+            // Standard fall formula
+            gameLoopSpeed = Math.max(80, (1000 - (level - 1) * 95) * difficultyMultiplier);
+
+            // Reset step timer
+            if (fallTimer) clearInterval(fallTimer);
+            fallTimer = setInterval(dropPiece, gameLoopSpeed);
+        }
+
+
+        function startGame() {
+            // Hide lobby screen, show gameplay screen
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+
+            // Detect mobile touch device and enable buttons
+            if (('ontouchstart' in window) || (navigator.maxTouchPoints > 0)) {
+                document.getElementById('touch-controls').classList.remove('hidden');
+                document.getElementById('touch-controls').classList.add('grid');
+            }
+
+            // Clear static state
+            board = Array.from({ length: BOARD_ROWS }, () => Array(BOARD_COLS).fill(0));
+            score = 0;
+            level = 1;
+            linesClearedCount = 0;
+            isGameOver = false;
+            isPaused = false;
+            holdPieceType = null;
+            nextPieceType = null;
+            canHold = true;
+
+            // Sound
+            playSynthSound(523, 'sine', 0.3, 0.1);
+
+            // Start 3D Viewport Setup
+            init3DScene();
+            
+            // Set first drop
+            spawnNewPiece();
+            updateFallSpeed();
+            updateUI();
+        }
+
+        function togglePause() {
+            if (isGameOver) return;
+            isPaused = !isPaused;
+
+            const overlay = document.getElementById('game-pause-overlay');
+            if (isPaused) {
+                overlay.classList.remove('hidden');
+                clearInterval(fallTimer);
+            } else {
+                overlay.classList.add('hidden');
+                updateFallSpeed();
+            }
+            playSynthSound(330, 'sine', 0.15, 0.1);
+        }
+
+        function triggerGameOver() {
+            isGameOver = true;
+            clearInterval(fallTimer);
+            
+            soundGameOver();
+
+            // Set modal values
+            document.getElementById('modal-score').innerText = score;
+            document.getElementById('modal-level').innerText = level;
+            document.getElementById('modal-lines').innerText = linesClearedCount;
+
+            // Show Game Over screen overlay modal
+            document.getElementById('gameover-modal').classList.remove('hidden');
+        }
+
+        function restartGame() {
+            document.getElementById('gameover-modal').classList.add('hidden');
+            startGame();
+        }
+
+        function showLobby() {
+            // Reset view state
+            document.getElementById('gameover-modal').classList.add('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('touch-controls').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+            clearInterval(fallTimer);
+            if (renderer) {
+                renderer.dispose();
+            }
+        }
+
+
+        // Listeners for classic Keyboard bindings
+        window.addEventListener('keydown', (e) => {
+            if (isGameOver) return;
+
+            // Allow P even during pause
+            if (e.key.toLowerCase() === 'p') {
+                togglePause();
+                return;
+            }
+
+            if (isPaused) return;
+
+            switch (e.key) {
+                case 'ArrowLeft':
+                    movePiece(-1, 0);
+                    break;
+                case 'ArrowRight':
+                    movePiece(1, 0);
+                    break;
+                case 'ArrowDown':
+                    dropPiece();
+                    break;
+                case 'ArrowUp':
+                    rotatePiece();
+                    break;
+                case ' ': // Space key
+                    e.preventDefault(); // prevent window scrolling
+                    hardDropPiece();
+                    break;
+                case 'c':
+                case 'C':
+                case 'Shift':
+                    holdPiece();
+                    break;
+            }
+        });
+
+        // Initialize mobile tap pad events securely
+        function setupTouchPadControls() {
+            const addCtrl = (id, action) => {
+                const element = document.getElementById(id);
+                if (element) {
+                    element.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        action();
+                    });
+                }
+            };
+
+            addCtrl('ctrl-left', () => movePiece(-1, 0));
+            addCtrl('ctrl-right', () => movePiece(1, 0));
+            addCtrl('ctrl-rotate', () => rotatePiece());
+            addCtrl('ctrl-soft', () => dropPiece());
+            addCtrl('ctrl-hard', () => hardDropPiece());
+            addCtrl('ctrl-hold', () => holdPiece());
+        }
+
+
+        window.onload = function() {
+            // Setup textures immediately to avoid delays
+            initCharacterMaterials();
+
+            // Hook Start Button click
+            document.getElementById('btn-start-game').addEventListener('click', startGame);
+
+            // Mobile Touch inputs setup
+            setupTouchPadControls();
+        }
+    </script>
+</body>
+</html>
