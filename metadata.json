@@ -1,0 +1,6 @@
+{
+  "name": "기록을 담다",
+  "description": "초보자를 위한 따뜻하고 감성적인 기록 웹앱",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

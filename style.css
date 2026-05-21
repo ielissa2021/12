@@ -1,0 +1,1026 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,400&family=Gowun+Batang:wght@400;700&display=swap');
+
+/* ==========================================================================
+   수업용 및 상용으로 완성도가 높은 warm/sentimental 다이어리 웹앱 스타일시트
+   '기록을 담다' [Warm Organic / Cultural 전용 테마 개조 버전]
+   ========================================================================== */
+
+/* 전역 CSS 변수 정의 - 따스하고 편안한 색감과 폰트 크기 설정 */
+:root {
+  --color-bg: #f5f5f0; /* Warm Bone White / Warm Organic Background */
+  --color-card-bg: #ffffff; /* 가공되지 않은 종이 질감의 순수 흰색 */
+  --color-text-main: #2c2c2c; /* 부드럽고 묵직한 오가닉 먹색 */
+  --color-text-muted: #5a5a4c; /* 올리브 질감이 살짝 감도는 애쉬 그린-그레이 텍스트 */
+  --color-border: #e0e0d5; /* 감성적이고 정교한 흙빛 미보더 */
+  --color-border-hover: #c5c5b5; 
+  --color-primary: #5A5A40; /* Warm Organic의 핵심 올리브 브라운 */
+  --color-primary-hover: #474732; /* 깊은 숲빛 호버 올리브 */
+  --color-accent-blue: #9eb8cd; /* 평온한 감정 */
+  --color-accent-green: #abc1af; /* 행복 감정 */
+  --color-accent-yellow: #edd2a8; /* 피곤 감정 */
+  --color-accent-purple: #c4b5cc; /* 슬픔 감정 */
+  --color-accent-red: #da8e8a; /* 화남 감정 */
+  
+  --shadow-sm: 0 2px 8px rgba(90, 90, 64, 0.05);
+  --shadow-md: 0 10px 30px -15px rgba(90, 90, 64, 0.15); /* 올리브 브라운 소프트 섀도우 */
+  --shadow-lg: 0 20px 48px -10px rgba(90, 90, 64, 0.22);
+  --transition-cozy: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 32px; /* 원본 테마의 둥근 모서리인 32px 극대화 반영 */
+}
+
+/* 기본 레이아웃 초기화 */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Cormorant Garamond', 'Gowun Batang', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-text-main);
+  line-height: 1.6;
+  min-height: 100vh;
+  padding: 24px 16px;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  font-size: 15px;
+  background-image: 
+    radial-gradient(#e0e0d5 1px, transparent 1px),
+    radial-gradient(#e0e0d5 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+/* 중앙 집합 컨테이너 */
+.app-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+/* 상단 헤더 스타일 */
+.app-header {
+  text-align: center;
+  margin-bottom: 32px;
+  padding: 20px 0;
+}
+
+.logo-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.logo-emoji {
+  font-size: 2.5rem;
+  animation: float 4s ease-in-out infinite;
+}
+
+.logo-title {
+  font-family: 'Cormorant Garamond', 'Gowun Batang', 'Georgia', serif;
+  font-size: 2.8rem;
+  font-weight: 300;
+  color: var(--color-primary);
+  letter-spacing: -0.5px;
+}
+
+.logo-subtitle {
+  font-family: 'Gowun Batang', 'Inter', sans-serif;
+  font-size: 1.05rem;
+  font-style: italic;
+  color: var(--color-text-muted);
+  max-width: 600px;
+  margin: 0 auto;
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+/* 상태 및 디랙션 안내 배너 */
+.status-banner {
+  background-color: #fafaf6;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 14px 20px;
+  margin-bottom: 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition-cozy);
+}
+
+.status-banner:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.banner-content {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  background-color: #e07a6d;
+  border-radius: 50%;
+  position: relative;
+  display: inline-block;
+  box-shadow: 0 0 8px rgba(224, 122, 109, 0.6);
+}
+
+.status-banner.online-mode .status-dot {
+  background-color: #5ea372;
+  box-shadow: 0 0 8px rgba(94, 163, 114, 0.6);
+}
+
+.status-text {
+  font-size: 0.95rem;
+}
+
+.status-text strong {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.status-action-btn {
+  background-color: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  transition: var(--transition-cozy);
+  display: inline-flex;
+  align-items: center;
+}
+
+.status-action-btn:hover {
+  background-color: #e5e5dc;
+  color: var(--color-primary);
+}
+
+/* 가이드 모달 */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(90, 90, 64, 0.35);
+  backdrop-filter: blur(4px);
+  z-index: 1000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  transition: var(--transition-cozy);
+}
+
+.modal-overlay.hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.guide-modal {
+  background-color: var(--color-card-bg);
+  border-radius: var(--radius-lg);
+  max-width: 600px;
+  width: 100%;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.modal-header {
+  background-color: #fafaf6;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--color-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h3 {
+  font-family: 'Cormorant Garamond', 'Gowun Batang', 'Georgia', serif;
+  font-size: 1.35rem;
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.close-modal-btn {
+  background: none;
+  border: none;
+  font-size: 1.8rem;
+  cursor: pointer;
+  color: var(--color-text-muted);
+  transition: var(--transition-cozy);
+  line-height: 1;
+}
+
+.close-modal-btn:hover {
+  color: var(--color-primary);
+}
+
+.modal-body {
+  padding: 24px;
+  font-size: 0.95rem;
+}
+
+.modal-body p {
+  margin-bottom: 16px;
+  color: var(--color-text-muted);
+}
+
+.guide-steps {
+  margin-left: 20px;
+  margin-bottom: 20px;
+}
+
+.guide-steps li {
+  margin-bottom: 12px;
+  line-height: 1.6;
+}
+
+.guide-steps code {
+  background-color: #fafaf6;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.9em;
+  color: var(--color-primary);
+}
+
+.guide-patch-note {
+  background-color: #f7faf8;
+  border: 1px solid #e1ede5;
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-size: 0.9rem;
+  color: #4b6a55;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge {
+  background-color: #e5f5eb;
+  color: #2b7045;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+}
+
+/* 2컬럼 콘텐츠 그리드 설정 */
+.app-main-grid {
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  gap: 32px;
+}
+
+/* 공통 카드 컴포넌트 */
+.card {
+  background-color: var(--color-card-bg);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  padding: 28px;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition-cozy);
+  position: relative;
+}
+
+.card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-hover);
+}
+
+/* 폼 헤더 아이콘 & 타이틀 */
+.card-header-icon {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  border-bottom: 1px dashed var(--color-border);
+  padding-bottom: 16px;
+}
+
+.card-header-icon h2 {
+  font-family: 'Cormorant Garamond', 'Gowun Batang', 'Georgia', serif;
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--color-text-main);
+}
+
+.feather-icon {
+  font-size: 1.5rem;
+}
+
+.cancel-edit-btn {
+  margin-left: auto;
+  background-color: #f5f5f0;
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+  font-size: 0.8rem;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 700;
+  transition: var(--transition-cozy);
+}
+
+.cancel-edit-btn:hover {
+  background-color: var(--color-primary);
+  color: white;
+}
+
+.cancel-edit-btn.hidden {
+  display: none;
+}
+
+/* 폼 디자인 */
+.form-group {
+  margin-bottom: 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group.no-margin {
+  margin-bottom: 0;
+}
+
+.form-group label {
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 8px;
+  color: var(--color-text-main);
+  display: inline-flex;
+  align-items: center;
+}
+
+.required {
+  color: var(--color-primary);
+  margin-left: 3px;
+}
+
+/* 미디엄 리셋 인풋 */
+input[type="text"],
+input[type="date"],
+select,
+textarea {
+  font-family: inherit;
+  font-size: 0.95rem;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: #fcfcf9;
+  color: var(--color-text-main);
+  transition: var(--transition-cozy);
+  outline: none;
+  width: 100%;
+}
+
+input[type="text"]:focus,
+input[type="date"]:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--color-primary);
+  background-color: #ffffff;
+  box-shadow: 0 0 0 3px rgba(90, 90, 64, 0.14);
+}
+
+/* 감정(기분) 칩 컨테이너 */
+.mood-selector {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.mood-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 4px;
+  border: 1px solid var(--color-border);
+  background-color: #ffffff;
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: var(--transition-cozy);
+  gap: 4px;
+  touch-action: manipulation;
+}
+
+.mood-chip:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-border-hover);
+  background-color: #fefbf9;
+}
+
+/* 기분 칩 선택 효과 */
+.mood-chip[data-mood="행복"].selected {
+  background-color: #ebf4ee;
+  border-color: var(--color-accent-green);
+  color: #174d28;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(171, 193, 175, 0.4);
+}
+
+.mood-chip[data-mood="평온"].selected {
+  background-color: #ecf3f8;
+  border-color: var(--color-accent-blue);
+  color: #173b57;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(158, 184, 205, 0.4);
+}
+
+.mood-chip[data-mood="피곤"].selected {
+  background-color: #fcf6eb;
+  border-color: var(--color-accent-yellow);
+  color: #5c4117;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(237, 210, 168, 0.4);
+}
+
+.mood-chip[data-mood="슬픔"].selected {
+  background-color: #f3eff5;
+  border-color: var(--color-accent-purple);
+  color: #492e59;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(196, 181, 204, 0.4);
+}
+
+.mood-chip[data-mood="화남"].selected {
+  background-color: #faf0f0;
+  border-color: var(--color-accent-red);
+  color: #5e1c17;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(218, 142, 138, 0.4);
+}
+
+.mood-emoji {
+  font-size: 1.4rem;
+}
+
+/* 드래그앤드롭 이미지 공간 */
+.image-upload-zone {
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: #fefcfa;
+  min-height: 120px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  cursor: pointer;
+  position: relative;
+  transition: var(--transition-cozy);
+  text-align: center;
+}
+
+.image-upload-zone.dragover {
+  border-color: var(--color-primary);
+  background-color: #faf1ed;
+  transform: scale(1.02);
+}
+
+.file-input-hidden {
+  display: none;
+}
+
+.upload-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.upload-icon {
+  font-size: 2rem;
+  margin-bottom: 4px;
+}
+
+.upload-text {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.upload-subtext {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* 이미지 미리보기 */
+.preview-inner {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.preview-inner img {
+  max-height: 150px;
+  max-width: 100%;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-sm);
+}
+
+.remove-preview-btn {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 24px;
+  height: 24px;
+  background-color: #3d2f2e;
+  color: #ffffff;
+  border: none;
+  font-size: 1.1rem;
+  line-height: 20px;
+  text-align: center;
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: var(--transition-cozy);
+}
+
+.remove-preview-btn:hover {
+  background-color: var(--color-primary);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 제출(저장) 버튼 */
+.submit-btn {
+  background-color: var(--color-primary);
+  border: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  padding: 14px 20px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  width: 100%;
+  transition: var(--transition-cozy);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 12px rgba(90, 90, 64, 0.25);
+  margin-top: 10px;
+}
+
+.submit-btn:hover {
+  background-color: var(--color-primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(90, 90, 64, 0.35);
+}
+
+.submit-btn:active {
+  transform: translateY(0);
+}
+
+/* 필터 패널 스타일 */
+.filter-panel {
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.section-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+  color: var(--color-text-main);
+}
+
+/* 검색폼 레이아웃 */
+.search-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.search-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  font-size: 1rem;
+  color: var(--color-text-muted);
+}
+
+.search-input-wrapper input {
+  padding-left: 40px;
+  padding-right: 36px;
+}
+
+.clear-search-btn {
+  position: absolute;
+  right: 14px;
+  background: none;
+  border: none;
+  font-size: 1.2rem;
+  cursor: pointer;
+  color: var(--color-text-muted);
+}
+
+.clear-search-btn:hover {
+  color: var(--color-text-main);
+}
+
+.filter-select {
+  cursor: pointer;
+}
+
+/* 기록 그리드 영역 */
+.records-container {
+  min-height: 400px;
+}
+
+.records-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+}
+
+/* 비어있는 목록 안내 */
+.empty-state {
+  text-align: center;
+  padding: 64px 32px;
+  background-color: rgba(255, 255, 255, 0.5);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-lg);
+  margin-top: 12px;
+}
+
+.empty-icon {
+  font-size: 3rem;
+  display: block;
+  margin-bottom: 16px;
+  animation: wave 3s ease-in-out infinite;
+}
+
+.empty-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+  margin-bottom: 8px;
+}
+
+.empty-desc {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+/* 다이어리 카드 스타일 */
+.diary-card {
+  perspective: 1000px;
+  animation: slideUp 0.4s ease forwards;
+}
+
+.diary-card-inner {
+  background-color: var(--color-card-bg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  transition: var(--transition-cozy);
+}
+
+.diary-card-inner:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-hover);
+}
+
+/* 카드 이미지 부분 */
+.card-image-box {
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  background-color: #efefe9;
+  border-bottom: 1px solid var(--color-border);
+  position: relative;
+}
+
+.card-image-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: var(--transition-cozy);
+}
+
+.diary-card-inner:hover .card-image-box img {
+  transform: scale(1.05);
+}
+
+/* 썸네일 없을 때 감정 테마형 패턴 백그라운드 */
+.card-image-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 3.5rem;
+  position: relative;
+  background-size: 16px 16px;
+}
+
+/* 기분별 하이라이트 일러스트레이션 배경 */
+.card-image-placeholder.happy { background-color: #ecf8ec; background-image: radial-gradient(#d5ecd8 1px, transparent 1px); color: var(--color-accent-green); }
+.card-image-placeholder.calm { background-color: #ecf4f9; background-image: radial-gradient(#d3e5f2 1px, transparent 1px); color: var(--color-accent-blue); }
+.card-image-placeholder.tired { background-color: #fcf6eb; background-image: radial-gradient(#f2dfc2 1px, transparent 1px); color: var(--color-accent-yellow); }
+.card-image-placeholder.sad { background-color: #f6f1f9; background-image: radial-gradient(#ebdff2 1px, transparent 1px); color: var(--color-accent-purple); }
+.card-image-placeholder.angry { background-color: #faf0f0; background-image: radial-gradient(#f7dbda 1px, transparent 1px); color: var(--color-accent-red); }
+
+/* 카드 상단 헤더(기분 및 날짜) */
+.card-meta {
+  padding: 16px 20px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.card-date {
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+/* 감정 배지 */
+.card-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid transparent;
+}
+
+.card-badge.happy { background-color: #eaf6ea; color: #2d6b38; border-color: #c9e6ce; }
+.card-badge.calm { background-color: #eaf2f8; color: #204f7c; border-color: #c8daf0; }
+.card-badge.tired { background-color: #fdf5ea; color: #765620; border-color: #fbc2a8; }
+.card-badge.sad { background-color: #f4edf8; color: #6d4b85; border-color: #ebdcec; }
+.card-badge.angry { background-color: #fdf0f0; color: #80302b; border-color: #f6cccc; }
+
+/* 카드 원장 및 텍스트 */
+.card-body {
+  padding: 0 20px 20px;
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-title {
+  font-family: 'Cormorant Garamond', 'Gowun Batang', 'Georgia', serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin-bottom: 8px;
+  color: var(--color-text-main);
+  line-height: 1.4;
+}
+
+.card-text {
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+  line-height: 1.6;
+  flex-grow: 1;
+  display: -webkit-box;
+  -webkit-line-clamp: 4; /* 최대 4줄까지 줄이고 말줄임 표시 */
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* 작성시간 세부 정보 */
+.card-time-info {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  margin-top: 12px;
+  border-top: 1px dotted var(--color-border);
+  padding-top: 10px;
+}
+
+/* 수정 및 삭제 하단 액션바 */
+.card-actions {
+  display: flex;
+  border-top: 1px solid var(--color-border);
+  background-color: #fafaf6;
+}
+
+.card-action-btn {
+  flex: 1;
+  background-color: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 12px;
+  cursor: pointer;
+  transition: var(--transition-cozy);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.card-action-btn.edit-btn {
+  color: var(--color-text-muted);
+  border-right: 1px solid var(--color-border);
+}
+
+.card-action-btn.edit-btn:hover {
+  background-color: #ededde;
+  color: #2c2c2c;
+}
+
+.card-action-btn.delete-btn {
+  color: #c96557;
+}
+
+.card-action-btn.delete-btn:hover {
+  background-color: #fbf1f0;
+  color: #9d2f21;
+}
+
+/* 하단 푸터 영역 스타일 */
+.app-footer {
+  text-align: center;
+  margin-top: 64px;
+  padding: 32px 0 16px;
+  border-top: 1px dashed var(--color-border);
+  font-size: 0.85rem;
+  color: var(--color-text-muted);
+}
+
+.brand-name {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.footer-note {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+
+/* ==========================================================================
+   CSS 애니메이션 키프레임 및 미디어 쿼리 (반응형 디바이스 대응)
+   ========================================================================== */
+
+@keyframes float {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes wave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(10deg); }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-fade-in {
+  animation: slideUp 0.6s ease forwards;
+}
+
+/* 접근성 대비 화면 낭독기 전용 클래스 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* --------------------------------------------------------------------------
+   반응형 중단점 (Responsive Breakpoints)
+   -------------------------------------------------------------------------- */
+
+/* 태블릿 및 대형 모바일 디바이스 (최대 1024px까지) */
+@media (max-width: 1024px) {
+  .app-main-grid {
+    grid-template-columns: 1fr; /* 1컬럼 구조로 전환하여 수직 배치 */
+    gap: 24px;
+  }
+  
+  .form-section {
+    order: 1; /* 폰이나 태블릿에서는 입력을 목록보다 위에 띄울지, 또는 목록을 먼저 보여줄지 */
+  }
+  
+  .list-section {
+    order: 2;
+  }
+}
+
+/* 일반 모바일 디바이스 (최대 768px까지) */
+@media (max-width: 768px) {
+  body {
+    padding: 16px 8px;
+    font-size: 14px;
+  }
+  
+  .logo-title {
+    font-size: 1.8rem;
+  }
+  
+  .logo-emoji {
+    font-size: 2rem;
+  }
+  
+  .logo-subtitle {
+    font-size: 0.95rem;
+  }
+  
+  .card {
+    padding: 18px;
+  }
+  
+  .mood-selector {
+    gap: 4px;
+  }
+  
+  .mood-chip {
+    padding: 8px 2px;
+    font-size: 0.75rem;
+  }
+  
+  .mood-emoji {
+    font-size: 1.2rem;
+  }
+  
+  .search-form-grid {
+    grid-template-columns: 1fr; /* 검색 영역과 기분 필터 세로 단일 배치 */
+    gap: 12px;
+  }
+  
+  .records-grid {
+    grid-template-columns: 1fr; /* 일기 목록 카드를 모바일에서 1칸으로 풀배치 */
+    gap: 16px;
+  }
+  
+  .card-image-box {
+    height: 150px;
+  }
+}
